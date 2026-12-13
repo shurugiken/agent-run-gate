@@ -1,5 +1,7 @@
 # agent-run-gate
 
+## What it does
+
 Gate an AI coding agent's output on an approved review, an unchanged repository fingerprint and a passing proof command. Watch a separate run directory for completion, a missing launcher process or stalled log growth.
 
 A successful agent exit does not establish that its work meets the task. This gate turns review and proof into explicit conditions, with failures reported as blocked results.
@@ -52,11 +54,19 @@ The gate validates review structure and fingerprint, runs the operator's explici
 
 The watcher uses a monotonic clock and `agent.log` size. The launcher writes `run.done` after its final attempt, even when that attempt failed. DONE therefore means terminal, not approved. Watcher exits are 0 for DONE, 2 for DIED, 3 for STALL and 1 for an inspection error. It never prints log contents.
 
-## Limits
-
-The review file is a trust input, not a signed attestation. The gate cannot establish reviewer independence or prove that the chosen proof is meaningful. Content can change between observations, and a malicious proof could restore changes before the final fingerprint. Use a disposable environment for untrusted commands. Timeout stops the direct proof process; descendant process cleanup is not guaranteed. PID reuse and quiet but healthy processes can mislead a watcher. Log size changes count as activity, including truncation. The watcher does not resume or restart agents.
-
 Tests exercise real subprocess proofs, same-size edits with restored timestamps, blocked reviews, proof changes, timeouts, watcher transitions and native process liveness.
+
+## Current limitations
+
+- The gate trusts the review file, which is unsigned. It cannot tell who wrote the review or whether the proof command tests the right thing.
+- The repo is fingerprinted before and after the proof runs. A change made and undone in between goes unnoticed, so use a throwaway environment for code you do not trust.
+- The proof runs with your account's access. A timeout stops that one process, and anything it started can keep running.
+- The watcher goes by process ID and log size. A reused ID can look alive, a quiet run can look stalled, and a truncated log counts as activity.
+- When a run finishes or dies, the watcher reports it and exits. It does not restart anything.
+
+## What's next
+
+- Add a `--heartbeat` file option so a quiet run can show it is still working.
 
 ## Interface references
 
